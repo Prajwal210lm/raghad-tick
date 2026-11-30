@@ -1,0 +1,23 @@
+name: tick
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"   # :02 :07 ... :57. Off the hour (GitHub is busiest at :00).
+  workflow_dispatch:
+concurrency:
+  group: tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Knock
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o out.json -w "%{http_code}" --max-time 60 --retry 2 --retry-delay 5 \
+            -H "Authorization: Bearer $CRON_SECRET" "$TICK_URL")
+          echo "status $code"
+          cat out.json || true      # counts only: sent, pending, next. No names, no secrets.
+          test "$code" = "200"
